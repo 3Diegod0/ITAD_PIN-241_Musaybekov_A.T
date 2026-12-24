@@ -1,0 +1,64 @@
+version: 2
+
+models:
+  - name: listings
+    description: >-
+      Витрина (ЛР № 4): одна строка - одно объявление. Результат: `s3://mart/listings.parquet`.
+    columns:
+      - name: listing_id
+        description: Ключ витрины (id объявления Airbnb).
+        tests:
+          - unique
+          - not_null
+      - name: neighbourhood
+        description: Район (`neighbourhood_cleansed`).
+        tests:
+          - not_null
+      - name: room_type
+        description: Тип жилья.
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['Entire home/apt', 'Private room', 'Shared room', 'Hotel room']
+      - name: has_reviews
+        description: Есть хотя бы один отзыв.
+        tests:
+          - not_null
+      - name: price_missing_flag
+        description: Цена пуста; значение цены остаётся NULL, нулём не заменяется.
+        tests:
+          - not_null
+
+  - name: overall_metrics
+    description: Общий итог по витрине (ЛР № 5, M04). Одна строка.
+    columns:
+      - name: listings_count
+        tests:
+          - not_null
+
+  - name: neighbourhood_metrics
+    description: Метрики по районам и доля района от всех объявлений (ЛР № 5, M05).
+    columns:
+      - name: neighbourhood
+        tests:
+          - unique
+          - not_null
+
+  - name: segment_metrics
+    description: Метрики по группам район x тип жилья (ЛР № 5, M06).
+
+  - name: distribution_values
+    description: Цена и число отзывов каждого объявления с ценой (ЛР № 5, M07).
+    columns:
+      - name: listing_id
+        tests:
+          - unique
+          - not_null
+
+  - name: price_band_metrics
+    description: Метрики четырёх ценовых групп - квартилей цены (ЛР № 7, график 3).
+    columns:
+      - name: price_quartile
+        tests:
+          - unique
+          - not_null
