@@ -1,0 +1,40 @@
+version: 2
+
+models:
+  - name: stg_listings_profiled
+    description: >-
+      Промежуточная модель (ephemeral, файл не создаётся): технические поля для правил качества ЛР № 3.
+      Читает источник `raw.listings_csv`.
+
+  - name: stg_listings
+    description: >-
+      Staging (ЛР № 3): объявления без критических нарушений качества. Цена приведена к числу
+      (`price_normalized`), добавлены признаки `quality_flag_*`. Параметр `source_ingested_on` задаёт путь
+      к файлу в raw. Результат: `s3://staging/stg_listings.parquet`.
+    columns:
+      - name: id
+        description: Идентификатор объявления Airbnb (бизнес-ключ).
+        tests:
+          - unique
+          - not_null
+      - name: room_type
+        description: Тип жилья из справочника Inside Airbnb.
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Entire home/apt', 'Private room', 'Shared room', 'Hotel room']
+      - name: quality_flag_null_price
+        description: Цена пуста или не соответствует шаблону. Строка остаётся в staging.
+        tests:
+          - not_null
+
+  - name: stg_listings_quarantine
+    description: >-
+      Карантин (ЛР № 3): записи с критическими нарушениями (повтор `id`, отрицательная цена, недопустимый тип
+      жилья). Может быть пустым. Результат: `s3://staging/stg_listings_quarantine.parquet`.
+    columns:
+      - name: quality_rule_ids
+        description: Идентификаторы нарушенных критических правил через запятую.
+        tests:
+          - not_null
